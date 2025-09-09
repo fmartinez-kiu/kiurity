@@ -1,0 +1,32 @@
+{
+  "name": "kiu-clarity",
+  "version": "1.0.0",
+  "description": "SDK TypeScript para Microsoft Clarity con consentimiento, masking, multi-entorno, plugins y soporte Vue 2/3.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": [
+    "microsoft clarity",
+    "clarity",
+    "sdk",
+    "typescript",
+    "vue",
+    "vue2",
+    "vue3"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/jest": "27.5.2",
+    "jest": "27.5.1",
+    "ts-jest": "27.1.5",
+    "typescript": "4.9.5"
+  }
+}
