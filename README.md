@@ -1,21 +1,21 @@
-# kiu-clarity
+# kiurity
 
 SDK TypeScript para integrar Microsoft Clarity en proyectos web y Vue 2/3. Incluye manejo de consentimiento (Consent API V2), masking configurable, soporte multi‑entorno, envío de metadata y eventos personalizados, y un sistema de plugins.
 
 ## Instalación
 
 ```bash
-npm install kiu-clarity
+npm install kiurity
 ```
 
 ```bash
-yarn add kiu-clarity
+yarn add kiurity
 ```
 
 ## Uso como cliente independiente (sin Vue)
 
 ```ts
-import ClarityClient from 'kiu-clarity'
+import ClarityClient from 'kiurity'
 
 const clarity = new ClarityClient({
   projectId: 'YOUR_PROJECT_ID',
@@ -36,7 +36,7 @@ clarity.event('checkout_completed', { amount: 250 })
 
 ```ts
 import Vue from 'vue'
-import ClarityClient from 'kiu-clarity'
+import ClarityClient from 'kiurity'
 
 Vue.use(ClarityClient, { projectId: 'YOUR_PROJECT_ID', autoload: true })
 
@@ -56,7 +56,7 @@ export default {
 ```ts
 import { createApp } from 'vue'
 import App from './App.vue'
-import ClarityClient from 'kiu-clarity'
+import ClarityClient from 'kiurity'
 
 const app = createApp(App)
 app.use(ClarityClient, { projectId: 'YOUR_PROJECT_ID', autoload: true })

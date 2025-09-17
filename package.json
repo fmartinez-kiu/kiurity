@@ -1,16 +1,28 @@
 {
-  "name": "kiu-clarity",
+  "name": "kiurity",
   "version": "1.0.0",
   "description": "SDK TypeScript para Microsoft Clarity con consentimiento, masking, multi-entorno, plugins y soporte Vue 2/3.",
   "type": "module",
-  "main": "dist/index.js",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc",
-    "test": "jest"
+    "clean": "rm -rf dist",
+    "build:cjs": "tsc -p tsconfig.cjs.json && mv dist/index.js dist/index.cjs && mv dist/clarityClient.js dist/clarityClient.cjs && mv dist/types.js dist/types.cjs",
+    "build:esm": "tsc",
+    "build": "npm run clean && npm run build:cjs && npm run build:esm",
+    "test": "jest",
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "microsoft clarity",
@@ -21,8 +33,28 @@
     "vue2",
     "vue3"
   ],
-  "author": "",
+  "author": "Facundo Martinez <fmartinez@kiusys.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fmartinez-kiu/kiurity"
+  },
+  "homepage": "https://github.com/fmartinez-kiu/kiurity/blob/main/README.md",
+  "bugs": {
+    "url": "https://github.com/fmartinez-kiu/kiurity/issues"
+  },
+  "sideEffects": false,
+  "peerDependencies": {
+    "vue": "^2.0.0 || ^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "@types/jest": "27.5.2",
     "jest": "27.5.1",

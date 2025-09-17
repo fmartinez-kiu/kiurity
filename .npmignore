@@ -1,0 +1,10 @@
+src/
+tests/
+*.test.ts
+jest.config.cjs
+tsconfig*.json
+.github/
+.vscode/
+.idea/
+**/*.map
+
