@@ -1,153 +1,304 @@
 # kiurity
 
-SDK TypeScript para integrar Microsoft Clarity en proyectos web y Vue 2/3. Incluye manejo de consentimiento (Consent API V2), masking configurable, soporte multi‑entorno, envío de metadata y eventos personalizados, y un sistema de plugins.
+SDK TypeScript para integrar Microsoft Clarity en proyectos web y Vue 2/3. Incluye consentimiento (Consent API V2), masking configurable (enmascarado de datos sensibles), soporte multi‑entorno, envío de variables (`set`) y eventos (`event`), y plugin para Vue.
 
 ## Instalación
 
 ```bash
 npm install kiurity
-```
-
-```bash
+# o
 yarn add kiurity
+# o
+pnpm add kiurity
 ```
 
-## Uso como cliente independiente (sin Vue)
+## Compatibilidad de módulos
+- ESM: `import ClarityClient from 'kiurity'`
+- CommonJS: `const ClarityClient = require('kiurity').default`
+
+## Uso rápido (sin framework)
 
 ```ts
 import ClarityClient from 'kiurity'
 
 const clarity = new ClarityClient({
-  projectId: 'YOUR_PROJECT_ID',
-  autoload: true, // carga automática del script (por defecto true)
+  projectId: 'TU_PROJECT_ID',
+  autoload: true
 })
 
-// Consentimiento (V2): usa booleanos -> granted/denied
-clarity.setConsent({ ad: true, analytics: true })
-
-// Metadata personalizada
 clarity.set('user_plan', 'premium')
-
-// Evento personalizado con datos
 clarity.event('checkout_completed', { amount: 250 })
 ```
 
-## Uso en Vue 2
+---
 
-```ts
+## Vue 2: guía paso a paso
+
+### 1) Registrar el plugin
+```js
 import Vue from 'vue'
 import ClarityClient from 'kiurity'
 
-Vue.use(ClarityClient, { projectId: 'YOUR_PROJECT_ID', autoload: true })
+Vue.use(ClarityClient, {
+  projectId: 'TU_PROJECT_ID',
+  autoload: true
+})
+```
 
-// En un componente
+### 2) Usar en componentes
+```js
 export default {
   methods: {
-    checkout() {
+    finalizarCompra() {
       this.$clarity.set('user_plan', 'premium')
-      this.$clarity.event('checkout_completed')
-    },
-  },
+      this.$clarity.event('checkout_completed', { amount: 250 })
+    }
+  }
 }
 ```
 
-## Uso en Vue 3
+### 3) Consentimiento (opt‑in recomendado)
+```js
+import Vue from 'vue'
+import ClarityClient from 'kiurity'
 
+Vue.use(ClarityClient, { projectId: 'PID', autoload: false })
+
+function onUserConsent(prefs) {
+  // prefs: { advertising: boolean, analytics: boolean }
+  const ad = !!prefs.advertising
+  const analytics = !!prefs.analytics
+
+  Vue.prototype.$clarity.setConsent({ ad, analytics })
+  if (ad || analytics) Vue.prototype.$clarity.load()
+}
+```
+
+### 4) Multi‑entorno
+```js
+Vue.use(ClarityClient, {
+  projects: {
+    dev: 'CLARITY_PID_DEV',
+    staging: 'CLARITY_PID_STG',
+    prod: 'CLARITY_PID_PROD'
+  },
+  // opcional: forzar entorno; si no, usa NODE_ENV
+  environment: 'staging',
+  autoload: true
+})
+```
+
+### 5) Masking (enmascarado)
+- Automático: `input[type="password"]`, `input[type="email"]`, y `[name*="email" i]`.
+- Personalizado con `maskSelectors`:
+
+```js
+Vue.use(ClarityClient, {
+  projectId: 'PID',
+  maskSelectors: [
+    '.datos-sensibles',
+    '#tarjeta-credito',
+    'input[name*="phone" i]',
+    'input[type="tel"]',
+    '[data-sensitive]',
+    '.payment-form *'
+  ]
+})
+```
+
+- Marcado manual en tus plantillas:
+```html
+<input type="text" data-clarity-mask="true" />
+<div data-clarity-mask="true">Contenido oculto para Clarity</div>
+```
+
+- Debug de masking:
+```js
+Vue.use(ClarityClient, { projectId: 'PID', debug: true })
+```
+
+---
+
+## Vue 3: guía paso a paso
+
+### 1) Registrar el plugin
 ```ts
 import { createApp } from 'vue'
 import App from './App.vue'
 import ClarityClient from 'kiurity'
 
 const app = createApp(App)
-app.use(ClarityClient, { projectId: 'YOUR_PROJECT_ID', autoload: true })
+app.use(ClarityClient, { projectId: 'TU_PROJECT_ID', autoload: true })
 app.mount('#app')
+```
 
-// En un componente (Options API)
+### 2) Usar en componentes (Options API)
+```ts
 export default {
   methods: {
-    checkout() {
+    finalizarCompra() {
       this.$clarity.set('user_plan', 'premium')
-      this.$clarity.event('checkout_completed')
-    },
-  },
+      this.$clarity.event('checkout_completed', { amount: 250 })
+    }
+  }
 }
 ```
 
-## Funciones principales
-- `load()`
-  - Inyecta dinámicamente el script de Clarity y marca el cliente como listo.
-- `setConsent({ ad, analytics })`
-  - Configura el consentimiento por categoría (Consent API V2). Usa booleanos (`true` → granted, `false` → denied).
-- `set(key, value)`
-  - Envía metadata/variables personalizadas a Clarity.
-- `event(name, data?)`
-  - Dispara eventos personalizados con datos opcionales.
-- `use(plugin)`
-  - Registra plugins/middlewares. El plugin recibe una API pública: `{ load, set, event, setConsent }`.
-
-## Masking y seguridad
-- **Automático** para inputs sensibles:
-  - `input[type="password"]` y `input[type="email"]` se marcan con `data-clarity-mask="true"`.
-- **Selectores custom** desde la configuración:
-
+### 3) Consentimiento (opt‑in)
 ```ts
-const clarity = new ClarityClient({
-  projectId: 'PID',
-  maskSelectors: ['.secret', '[data-sensitive]'],
-})
+app.use(ClarityClient, { projectId: 'PID', autoload: false })
+
+function onUserConsent(prefs: { advertising: boolean; analytics: boolean }) {
+  const ad = !!prefs.advertising
+  const analytics = !!prefs.analytics
+  app.config.globalProperties.$clarity.setConsent({ ad, analytics })
+  if (ad || analytics) app.config.globalProperties.$clarity.load()
+}
 ```
 
-> El masking se aplica al inicializar el cliente y después de que el script de Clarity esté listo.
-
-## Multi‑entorno
-Puedes definir IDs por entorno y dejar que la librería elija según `environment` o `NODE_ENV` (`production`→`prod`, `staging`→`staging`, otro→`dev`).
-
+### 4) Multi‑entorno
 ```ts
-const clarity = new ClarityClient({
+app.use(ClarityClient, {
   projects: {
     dev: 'CLARITY_PID_DEV',
     staging: 'CLARITY_PID_STG',
-    prod: 'CLARITY_PID_PROD',
+    prod: 'CLARITY_PID_PROD'
   },
-  // opcional: forzar entorno (sino se usa NODE_ENV)
-  environment: 'staging',
-  autoload: true,
+  autoload: true
 })
 ```
 
-## Plugins / Middlewares
+### 5) Masking
 ```ts
-const clarity = new ClarityClient({ projectId: 'PID' })
-
-clarity.use((client) => {
-  client.event('plugin_loaded')
+app.use(ClarityClient, {
+  projectId: 'PID',
+  maskSelectors: ['.secret', '[data-sensitive]', 'input[name*="phone" i]'],
+  debug: true
 })
 ```
 
-## Notas y buenas prácticas
-- Consentimiento: si tu app requiere consentimiento explícito, inicia el cliente con `autoload: false`, pide el consentimiento al usuario y luego:
+---
 
-```ts
-const clarity = new ClarityClient({ projectId: 'PID', autoload: false })
-// Cuando el usuario da consentimiento
-clarity.setConsent({ ad: true, analytics: true })
-clarity.load()
+## `set(key, value)` y `event(name, data?)`
+
+### set
+- Guarda variables personalizadas para segmentar/filtrar.
+- Tipos: string, number, boolean (si enviás objetos, serializá a string).
+
+```js
+this.$clarity.set('user_plan', 'premium')
+this.$clarity.set('trial_user', true)
+this.$clarity.set('cart_value', 129.99)
+this.$clarity.set('checkout_meta', JSON.stringify({ step: 2 }))
 ```
 
-- Debug mode: activa `debug: true` para ver logs de depuración en consola:
+### event
+- Registra un evento de negocio con propiedades opcionales.
 
-```ts
-const clarity = new ClarityClient({ projectId: 'PID', debug: true })
+```js
+this.$clarity.event('checkout_started')
+this.$clarity.event('checkout_completed', { amount: 250, items_count: 3 })
 ```
 
-## API de configuración (resumen)
-- `projectId?: string`
-- `projects?: { dev?: string; staging?: string; prod?: string }`
-- `environment?: 'dev' | 'staging' | 'prod'`
-- `autoload?: boolean` (default: `true`)
-- `autoMask?: boolean` (default: `true`)
-- `maskSelectors?: string[]`
-- `debug?: boolean`
+Buenas prácticas: claves en `snake_case`, valores no sensibles y concisos.
+
+---
+
+## Consentimiento (Consent API v2)
+- Categorías soportadas: `ad` y `analytics`.
+- `true` → granted, `false|undefined` → denied.
+- La librería envía `consentv2` (detalle) y `consent` (estado general).
+
+Patrón recomendado (opt‑in):
+```js
+Vue.use(ClarityClient, { projectId: 'PID', autoload: false })
+
+function onSavePreferences(prefs) {
+  const ad = !!prefs.advertising
+  const analytics = !!prefs.analytics
+  Vue.prototype.$clarity.setConsent({ ad, analytics })
+  if (ad || analytics) Vue.prototype.$clarity.load()
+}
+```
+
+---
+
+## Ejemplo completo (multi‑entorno + consentimiento + masking)
+
+### Vue 2
+```js
+import Vue from 'vue'
+import ClarityClient from 'kiurity'
+
+Vue.use(ClarityClient, {
+  projects: {
+    dev: 'CLARITY_DEV',
+    staging: 'CLARITY_STG',
+    prod: 'CLARITY_PROD'
+  },
+  autoload: false,
+  maskSelectors: [
+    'input[type="tel"]',
+    'input[name*="phone" i]',
+    '#cc-number',
+    '.payment-form *',
+    '[data-sensitive]'
+  ],
+  debug: true
+})
+
+function onUserConsent(prefs) {
+  const ad = !!prefs.advertising
+  const analytics = !!prefs.analytics
+  Vue.prototype.$clarity.setConsent({ ad, analytics })
+  if (ad || analytics) {
+    Vue.prototype.$clarity.load()
+    Vue.prototype.$clarity.set('user_plan', 'premium')
+    Vue.prototype.$clarity.event('checkout_started')
+  }
+}
+```
+
+### Vue 3
+```ts
+import { createApp } from 'vue'
+import App from './App.vue'
+import ClarityClient from 'kiurity'
+
+const app = createApp(App)
+app.use(ClarityClient, {
+  projects: {
+    dev: 'CLARITY_DEV',
+    staging: 'CLARITY_STG',
+    prod: 'CLARITY_PROD'
+  },
+  autoload: false,
+  maskSelectors: ['.secret', '[data-sensitive]', '.payment-form *'],
+  debug: true
+})
+
+function onUserConsent(prefs: { advertising: boolean; analytics: boolean }) {
+  const ad = !!prefs.advertising
+  const analytics = !!prefs.analytics
+  const c = app.config.globalProperties.$clarity
+  c.setConsent({ ad, analytics })
+  if (ad || analytics) {
+    c.load()
+    c.set('ab_variant', 'B')
+    c.event('signup_submitted', { method: 'google' })
+  }
+}
+
+app.mount('#app')
+```
+
+---
+
+## Troubleshooting
+- Activá `debug: true` para ver logs (`[kiu-clarity] ...`).
+- Verificá que el `projectId`/`projects` sean correctos y que no haya bloqueadores (adblock/CSP).
+- Las llamadas se encolan si Clarity aún no cargó; no necesitás “esperar”.
+- El masking solo afecta el DOM; no envíes PII por `set/event`.
 
 ## Licencia
 MIT
